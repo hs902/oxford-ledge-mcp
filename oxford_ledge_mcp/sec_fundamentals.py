@@ -738,7 +738,12 @@ def tool_get_fundamentals(args):
     except ToolError:
         raise
     except Exception as e:
-        raise ToolError(ToolError.DATA_UNAVAILABLE, f"EDGAR XBRL lookup failed for '{ticker}': {e}")
+        # MCP audit 2026-10-16 F1: name the failure class, not its text -- an
+        # arbitrary exception's message (a parser's internals, a 60KB body) is
+        # not a fact a model should read as the answer.
+        raise ToolError(ToolError.DATA_UNAVAILABLE,
+                        f"EDGAR XBRL lookup failed for '{ticker}' ({type(e).__name__}); "
+                        "retry later.")
 
 
 def _observed_facts(us_gaap):

@@ -88,7 +88,7 @@ and may not import it:
     refused roster (MORTGAGE30US and AAA joined it: both were named over
     there, neither was on any denylist, and both have a non-government
     copyright holder).
-  * `_FRED_RESALE_ALLOWLIST` -- the reviewed public-domain clearance, 40 ids
+  * `_FRED_RESALE_ALLOWLIST` -- the reviewed public-domain clearance, 42 ids
     each with a named U.S.-federal publisher.
 Both copies are pinned against the originals by a contract in the main
 repository, in both directions, so a roster that grows on one side and not the
@@ -768,7 +768,9 @@ _FRED_RESALE_ALLOWLIST = frozenset({
     # -- Federal Reserve Bank of St. Louis (arithmetic on the H.15 / TIPS legs) --
     "T10Y2Y", "T10Y3M", "T5YIE", "T10YIE", "T5YIFR",
     # -- Federal Reserve Bank of New York --
-    "SOFR",
+    "SOFR", "EFFR",
+    # -- U.S. Office of Management and Budget --
+    "FYFSD",
 })
 _fred_thirdparty_cache: dict[str, str] = {}
 #: Series metadata kept from a successful probe, keyed by id:

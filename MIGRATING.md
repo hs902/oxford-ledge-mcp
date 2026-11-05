@@ -110,6 +110,50 @@ Include in your bug report:
    (`OXFORD_LEDGE_URL` set or not).
 5. `pip show oxford-ledge-mcp | grep Version` so we know which release.
 
+## Tool and key names on this package and the hosted server
+
+Written 2026-10-18 for the 3.8.4 tree (unreleased), from the MCP usability
+audit of that date. **Nothing here renames a tool or a key**: names are pinned
+by saved agent configurations, the official MCP Registry entry and this
+package's own contracts, so a rename would break working clients. This table
+is the map instead.
+
+### Tools with a different name on the hosted server
+
+The hosted server (`https://www.oxfordledge.com/mcp`) carries 60 listed tools;
+this package carries 29. Twenty-four share a name (the answer can still differ
+in caps and in which fields this package's emit filter passes). Five do not:
+
+| This package | Hosted server | What differs |
+|---|---|---|
+| `get_holders` | `get_institutional_holders` | The same 13F-HR data, keyed to one ticker. This package returns the top 10 holders; the hosted tool returns the first `limit` (default 25, max 100) of its top-100-by-value page. |
+| `get_insider_trades` | `get_insider_activity` | The same Form 4 rows. Here `limit` and `days` both work; on the hosted server `days` filters within the 20 newest rows and the tool needs the Researcher plan on the key. Calling `get_insider_trades` on the hosted server is an unknown tool whose refusal names `get_insider_activity`. |
+| `get_sec_filings` | none | This package only (SEC submissions API). On the hosted server, `ol_filing_search` retrieves passages from filings. |
+| `get_bdc_holdings` | none | This package only. On the hosted server, `search_bdc_borrower` and the `ol_bdc_*` tools cover the same schedules of investments. |
+| `get_bdc_borrower_mark_history` | none | This package only. |
+
+The hosted `serverInfo.version` is the published version of this package (the
+wire contract both channels share), not a separate version of the hosted server.
+
+### Key casing between sibling tools
+
+Both conventions are kept as they ship today. Within one tool the casing is
+consistent, with the one exception named below; between families it is not:
+
+| Family | Casing | Examples |
+|---|---|---|
+| `get_fundamentals`, `search_bdc_borrower`, `get_insider_trades` (hosted `get_insider_activity`) | camelCase | `ebitMarginPct`, `borrowerNorm`, `totalHolders`, `bdcTicker`, `insiderName` |
+| `ol_*` tools (`ol_peer_fundamentals`, `ol_bdc_borrower_dispersion`, `ol_bdc_top_borrowers`, ...) | snake_case | `ebit_margin_pct`, `borrower_norm`, `holder_count`, `bdc_ticker` |
+
+The same quantity under both names: `ebitMarginPct` = `ebit_margin_pct`;
+`grossMarginPct` = `gross_margin_pct`; `debtToAssets` = `debt_to_assets_pct`
+(a percent in both); `borrowerNorm` = `borrower_norm` (the argument
+`ol_bdc_borrower_dispersion`, `ol_borrower_profile` and this package's
+`get_bdc_borrower_mark_history` take; the other `ol_bdc_*` tools take a BDC
+ticker); `bdcTicker` = `bdc_ticker`; `totalHolders` (BDC holders of one
+borrower) corresponds to `holder_count`. The exception: `search_bdc_borrower`
+rows are camelCase but also carry the snake_case `age_days`.
+
 ## 3.7.1 — six keys the host already sends now pass the emit filter, `get_insider_trades` carries `issuerSelfFiled`, and eight descriptions are corrected to the wire
 
 Cut 2026-09-25, after the 3.7.0 publish the same day; an installed 3.7.0 has

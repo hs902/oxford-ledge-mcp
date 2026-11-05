@@ -243,6 +243,12 @@ TOOL_EMIT_ALLOWLIST: dict[str, frozenset[str]] = {
         # 2026-09-13 (deep audit f3-bdc-core-7, wave D / D4): per-quarter
         # `aboveParRowCount` and the envelope `markBasis` the route now emits.
         "aboveparrowcount", "markbasis",
+        # 2026-10-13 (live MCP QA P2): the route resolves `q` through the
+        # shared borrower-key ladder and says how -- matchType, resolvedFrom
+        # {input, borrowerNorm, method}, candidates [{borrowerNorm,
+        # borrowerName, holderCount}]. Same change as the producer.
+        "matchtype", "resolvedfrom", "input", "method",
+        "candidates", "borrowername",
     }),
     # 2026-09-05 (same field test): seeded from data/bdc_query.query_by_bdc's
     # response dict + the route's F9 freshness additions. All SEC-EDGAR
@@ -484,6 +490,36 @@ TOOL_EMIT_ALLOWLIST: dict[str, frozenset[str]] = {
         "tranches", "tranche_count", "lender_count", "lender_row_basis",
         "par_amount", "cost_amount", "mark_basis", "mark_basis_note",
         "include_stale", "stale_lenders_excluded", "rows_commitment_basis",
+        # 2026-10-13 (live MCP QA P2, data/borrower_key_resolution.py): how the
+        # caller's borrower argument became `borrower_norm` -- the tier word,
+        # the {input, borrower_norm, method} echo, and the ambiguous-name
+        # candidates (OL's own store keys and filed names). Admitted in the
+        # SAME change as the producer: this filter is fail-closed.
+        "match_type", "resolved_from", "input", "method",
+        "candidates", "borrower_name", "holder_count",
+        # 2026-10-18 (MCP usability audit U-9, mcp_tools/dispersion_budget.py):
+        # an over-budget answer folds each tranche's row-shared values into
+        # its lender row and SAYS SO; the block must survive this fail-closed
+        # filter, or a reader would see tranches missing keys with no rule.
+        "compaction", "applied", "reason", "rule",
+        # CHAOS panel 2026-10-18: the rule names the keys it folded.
+        "folded_keys",
+        # 2026-10-26 (OWNER: FRED's API notice wherever FRED data shows; CHAOS
+        # fred-notice F3): `base_rate` is SOFR read through the FRED API, so the
+        # host stamps FRED's notice beside it. Admitted in the SAME change as
+        # the producer: this filter is fail-closed and would drop it silently.
+        "fred_notice",
+        # 2026-10-31 (prod QA pass 2, P2-1; mcp_tools/dispersion_current.py):
+        # the CURRENT-lender rule -- an inactive filer's frozen final filing is
+        # not a current lender. Per-row verdict, the envelope counts and the
+        # basis sentence. Admitted in the SAME change as the producer: this
+        # filter is fail-closed and would drop them silently.
+        "is_current_lender", "current_lender_count", "non_current_lender_count",
+        "inactive_lenders_excluded", "current_lender_basis",
+        # 2026-10-31 (QA pass 2, P2-8; data/bdc_currency_basis.py): the par
+        # leg's stored currency and the sentence on a withheld SOFR benchmark
+        # of a non-USD loan. OL's own parse labels; same-change admission.
+        "par_currency", "benchmark_note",
     }),
     "ol_bdc_top_borrowers": frozenset({
         # envelope
@@ -1207,6 +1243,129 @@ TOOL_EMIT_ALLOWLIST: dict[str, frozenset[str]] = {
     }),
 
 }
+
+# THE WITHHELD-FILING DISCLOSURE (OWNER ruling 2026-10-27 #2; CHAOS review of
+# the v271 BDC filing quarantine). A BDC tool whose scope includes a filing the
+# display quarantine withholds names it: `withheldFilings: [{ticker,
+# filingDate, quarterKey?, note}]` -- Oxford Ledge's own statement that it is
+# NOT showing a filing, never a figure from it. This filter drops silently, so
+# the names are admitted in the same change as their producers, PER TOOL (not
+# _ENVELOPE_KEYS: `note` is a data field name elsewhere). ol_bdc_mark_changes
+# also labels each comparison with both dates (OWNER ruling #3): `comparison`,
+# and across a withheld quarter `withheld_between` + `comparison_note`.
+_WITHHELD_FILING_KEYS = frozenset({
+    "withheldfilings", "ticker", "filingdate", "quarterkey", "note",
+})
+# The follow-up (OWNER rulings 2026-10-27): the borrower-grain and list tools
+# name a withheld filing NEWER than what they served for its BDC.
+for _tool, _extra in (
+    ("get_bdc_holdings", _WITHHELD_FILING_KEYS),
+    ("get_bdc_borrower_mark_history", _WITHHELD_FILING_KEYS),
+    ("ol_bdc_credit_quality", _WITHHELD_FILING_KEYS),
+    ("ol_bdc_mark_changes", _WITHHELD_FILING_KEYS
+     | {"comparison", "comparison_note", "withheld_between"}),
+    ("search_bdc_borrower", _WITHHELD_FILING_KEYS),
+    ("get_bdc_list", _WITHHELD_FILING_KEYS),
+    ("ol_bdc_borrower_dispersion", _WITHHELD_FILING_KEYS),
+    ("ol_bdc_top_borrowers", _WITHHELD_FILING_KEYS),
+    ("ol_bdc_common_borrowers", _WITHHELD_FILING_KEYS),
+):
+    TOOL_EMIT_ALLOWLIST[_tool] = TOOL_EMIT_ALLOWLIST[_tool] | _extra
+del _tool, _extra
+# OWNER ruling 2026-10-31: when a BDC's newest filing is withheld, the filing
+# served before it carries ITS OWN filer total, and `fallbackFiling: {filingDate,
+# withheldFilingDate, filerTotalKnown, referenceSource, referenceCapturedAt,
+# note}` says so (or says it is unreconciled). Admitted with its producers.
+_FALLBACK_FILING_KEYS = frozenset({
+    "fallbackfiling", "filingdate", "withheldfilingdate", "filertotalknown",
+    "referencesource", "referencecapturedat", "note",
+})
+for _tool in ("get_bdc_list", "get_bdc_holdings"):
+    TOOL_EMIT_ALLOWLIST[_tool] = TOOL_EMIT_ALLOWLIST[_tool] | _FALLBACK_FILING_KEYS
+del _tool
+
+# BDC QA 2026-10-27 P2-5 (CHAOS review 2026-11-01): the pick list leaves out
+# zero-holder historical keys when two or more current holders matched, and
+# says how many on `historicalMatchesHidden` (data.bdc_borrower_pg
+# pick_list_candidates). Without it here the count was dropped on this channel
+# and an agent read a trimmed list as the whole one.
+TOOL_EMIT_ALLOWLIST["search_bdc_borrower"] = (
+    TOOL_EMIT_ALLOWLIST["search_bdc_borrower"] | {"historicalmatcheshidden"})
+
+# Borrower QA 2026-11-03 P1-1 (data/bdc_borrower_related.py) under OWNER ruling
+# 2026-11-04 #3: SUGGESTED keys that may be the same company (automated name
+# match, not reviewed -- 'pdi ta' and its long co-borrower key), each with its
+# current lenders, never summed; and, on an exited row, the possibly related
+# key that lender's newest filing holds. Suggestion names, never fact names:
+# no exit is relabelled. Admitted with the producers (data.bdc_borrower_pg
+# envelope; the dispersion handler via mcp_tools/dispersion_current.
+# related_view). OL parse of SEC SOI filings; no vendor field. The published
+# 3.8.3 wheel carries its own copy of this table and strips these keys until
+# the next wheel release.
+TOOL_EMIT_ALLOWLIST["search_bdc_borrower"] = (
+    TOOL_EMIT_ALLOWLIST["search_bdc_borrower"]
+    | {"possiblerelatedborrowers", "possiblerelatedborrowersbasis",
+       "possiblerelatedborrowersnote", "pagepath", "relationbasis", "holdertickers",
+       "possiblerelatedborrowernorm"})
+TOOL_EMIT_ALLOWLIST["ol_bdc_borrower_dispersion"] = (
+    TOOL_EMIT_ALLOWLIST["ol_bdc_borrower_dispersion"]
+    | {"possible_related_borrowers", "possible_related_key", "relation_basis",
+       "holder_tickers", "page_path"})
+
+# THE PENDING ADMISSIONS, admitted at the 3.8.4 publish vet (CHAOS + CISO +
+# COUNSEL 2026-11-04, docs/board/audit/2026-11-04_CHAOS_CISO_COUNSEL_mcp_wheel_
+# 384_publish_vet.md). The 2026-10-25..31 BDC read-side passes put these keys on
+# the wire and named them in self-expiring ledgers as "a COUNSEL-reviewable act
+# left to the next wheel release" -- this one. Until now the filter stripped them
+# on the wheel AND on the hosted anonymous channel, and three of the strips
+# misled: an undrawn commitment's FV/par (~1.0) reached the reader without
+# `markStatus`, so it read as a defaulted loan; `weightedAvgPrice` left those
+# rows out with no `weightedAvgPriceBasis` to say so; and search_bdc_borrower's
+# description says "check fairValue against cost" while `costAmount` was
+# stripped from its rows. COUNSEL lineage: every key is the filed SEC SOI value
+# (`costAmount`), Oxford Ledge's own classification or arithmetic over those
+# rows (markStatus, lienClass/lienDetail, the portfolioStructure shares and
+# their basis, the reconciliation against the filer's own XBRL total), or our
+# own label text (`descriptionLabel`, the COUNSEL D4 caption; `displayName`, our
+# brand alias). No vendor field, no identifier, no carve-out key (the import-time
+# check below still runs over them). `byLienPosition` stays DELIBERATELY absent
+# (its keys are lien names; see the get_bdc_holdings entry).
+_BOOK_STRUCTURE_KEYS = frozenset({
+    "sharebasis", "lienunclassifiedpct", "rateunclassifiedpct",
+    "coveragebasis", "coveragethresholdpct", "lienincompletethresholdpct",
+    "seniorsecuredcoveragepct", "floatingratecoveragepct",
+    "seniorsecurednullreason", "floatingratenullreason",
+    "seniorsecuredfigure", "floatingratefigure",
+    # {lienPosition, securityType, isEquity, unclassified}: a fixed vocabulary
+    # of field names, not data-valued keys (data/bdc_book_structure.py).
+    "lienclassificationsources", "isequity", "unclassified",
+    "wtdavgspreadbps", "wtdavgspreadcoveragepct", "wtdavgspreadbasis",
+})
+_MARK_STATUS_KEYS = frozenset({"markstatus", "lienclass", "liendetail"})
+TOOL_EMIT_ALLOWLIST["get_bdc_holdings"] = (
+    TOOL_EMIT_ALLOWLIST["get_bdc_holdings"] | _BOOK_STRUCTURE_KEYS | _MARK_STATUS_KEYS
+    | {"borrowernorm", "weightedavgpricebasis", "unfundedrowcount",
+       "partlyfundedrowcount", "unfundedmarknote", "uniqueborrowers",
+       "uniqueborrowersbasis",
+       # {status, pctVsFilerTotal, filerTotalFairValue, note, short}
+       "fairvaluereconciliation", "status", "pctvsfilertotal",
+       "filertotalfairvalue", "short"})
+TOOL_EMIT_ALLOWLIST["search_bdc_borrower"] = (
+    TOOL_EMIT_ALLOWLIST["search_bdc_borrower"] | _MARK_STATUS_KEYS
+    | {"costamount", "isequity", "parbasisfairvalue", "noparfairvalue",
+       "markstatisticsbasis", "markexcludedrowcount", "descriptionlabel",
+       "displayname"})
+TOOL_EMIT_ALLOWLIST["ol_bdc_credit_quality"] = (
+    TOOL_EMIT_ALLOWLIST["ol_bdc_credit_quality"]
+    | {"reconciliation", "state", "deviation_pct", "band", "stored_total_fv",
+       "filed_total_fv", "tolerance_pct", "watch_from_pct", "quarters_withheld",
+       "reconciliation_basis",
+       # the summary-row shape check inside `reconciliation`
+       # (data/bdc_quarter_reconciliation), visible once its parent passes
+       "shape_checked", "summary_row_fv", "summary_row_share_pct",
+       "deviation_ex_summary_pct"})
+TOOL_EMIT_ALLOWLIST["ol_bdc_common_borrowers"] = (
+    TOOL_EMIT_ALLOWLIST["ol_bdc_common_borrowers"] | {"holder_count_ever"})
 
 # Import-time invariant: no allowlist may admit a carve-out key. This is
 # the denylist's knowledge promoted to a structural check -- the two

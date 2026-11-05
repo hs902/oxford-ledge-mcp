@@ -42,7 +42,15 @@ class ToolError(Exception):
 
     #: Keys the envelope owns. `details` may not shadow them -- a refusal
     #: that overwrote `code` would change what the client dispatches on.
-    _RESERVED = frozenset({"code", "message", "retry_after"})
+    _RESERVED = frozenset({"code", "message", "retry_after", "retryable"})
+
+    #: 2026-10-18 (MCP usability audit U-2, the wheel half): which codes a
+    #: retry of the SAME call can cure. Every refusal now says so as
+    #: `retryable`, the field the hosted server's error object carries too
+    #: (mcp_error_envelope.RETRYABLE), so an agent needs one branch, not one
+    #: per code it has learned.
+    RETRYABLE_CODES = frozenset({"RATE_LIMITED", "DATA_UNAVAILABLE", "TIMEOUT",
+                                 "INTERNAL_ERROR", "CACHE_MISS"})
 
     def __init__(self, code: str, message: str,
                  retry_after: int | None = None,
@@ -60,7 +68,8 @@ class ToolError(Exception):
         super().__init__(message)
 
     def to_dict(self) -> dict[str, Any]:
-        d: dict[str, Any] = {"error": {"code": self.code, "message": self.message}}
+        d: dict[str, Any] = {"error": {"code": self.code, "message": self.message,
+                                       "retryable": self.code in self.RETRYABLE_CODES}}
         if self.retry_after:
             d["error"]["retry_after"] = self.retry_after
         if self.details:

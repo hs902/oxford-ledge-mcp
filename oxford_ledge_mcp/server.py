@@ -1786,8 +1786,8 @@ SERVER_INSTRUCTIONS = (
     "figures are as-filed or as-published and may be lagged, revised, or "
     "incomplete; SEC ownership filings are periodic and can be up to 45 "
     "days behind. This data is informational only and is not investment, "
-    "financial, legal, or tax advice. Terms: "
-    "https://www.oxfordledge.com/terms")
+    "financial, legal, or tax advice. Each tool's caveats arrive with its "
+    "answer, in the response's tool_notes field. Terms: https://www.oxfordledge.com/terms")
 
 def handle_request(req):
     """One JSON-RPC request -> one response dict (None for a notification).

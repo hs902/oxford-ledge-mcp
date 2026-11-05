@@ -385,8 +385,8 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
             "made."
         ),
         (
-            "The CLEARED roster of 40 reviewed federal series covers BLS, BEA, "
-            "Census, ETA, the Board of Governors' H.15/H.4.1/H.6/H.10/G.17 "
+            "The CLEARED roster of 42 reviewed federal series covers BLS, BEA, "
+            "Census, ETA, OMB, the Board of Governors' H.15/H.4.1/H.6/H.10/G.17 "
             "releases, the St. Louis and New York Fed."
         ),
         (
@@ -509,7 +509,9 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
             "filed by an inactive filer): holderCount 0, totalFv null (not "
             "measured on the current basis), holdingRowCount as stored; [] when "
             "none. Discovery is on key existence -- a fully-exited obligor "
-            "still shows the other keys it is filed under."
+            "still shows the other keys it is filed under. "
+            "possibleRelatedBorrowers: unreviewed name-match hints, not "
+            "counted; null=unchecked."
         ),
         (
             "In the ambiguous `matches[]` list every candidate carries "
@@ -593,6 +595,20 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
         ),
     ),
     "get_bdc_borrower_mark_history": (
+        (
+            "KEY RESOLUTION: `borrower_norm` may be the stored key or a borrower "
+            "name. `matchType` says how it resolved -- exact (the key, case and "
+            "spacing ignored), normalized (Oxford Ledge's borrower-name "
+            "normaliser: 'Coupa Holdings, LLC' -> 'coupa'), prefix / substring "
+            "(the search_bdc_borrower name search), ambiguous (several distinct "
+            "borrowers matched: none is picked and `candidates` lists them), "
+            "none (no key matched, or the name is under 3 letters or digits "
+            "once legal suffixes are removed, too short to search), or "
+            "unresolved (the store did not answer the key check or the name "
+            "search; the key passed is kept, never swapped). "
+            "`resolvedFrom` {input, borrowerNorm, method} is set whenever "
+            "the key served differs from the input."
+        ),
         (
             "ABOVE-PAR TRAP: the marks are fair value over the FILED principal "
             "and filers differ on what principal tracks (par may exclude "
@@ -684,16 +700,27 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
             "so and names what is unverified)."
         ),
         (
-            "portfolioStructureBasis 'all_parsed_rows': portfolioStructure, "
-            "byLienPosition and topIndustries are computed over EVERY parsed "
-            "row including nonBorrowerRowsExcluded, not over holdings[]."
+            "portfolioStructureBasis 'all_parsed_rows': portfolioStructure and "
+            "topIndustries are computed over EVERY parsed row including "
+            "nonBorrowerRowsExcluded, not over holdings[] (the REST "
+            "byLienPosition is not served here)."
         ),
-        "An unknown or retired ticker returns `error` beside an empty list.",
+        (
+            "`markStatus` 'unfunded_commitment' (cost 0) or 'commitment_basis' "
+            "(partly funded) marks a row whose markedPrice is fair value over "
+            "the whole commitment, NOT a price; weightedAvgPrice leaves such "
+            "rows out (`weightedAvgPriceBasis`, `unfundedMarkNote`)."
+        ),
+        (
+            "An unknown ticker is refused (DATA_UNAVAILABLE; a retry will not "
+            "find it); a retired alias (ORCC, PTMN, OBDE) returns `error`, "
+            "`retired: true` and `successorTicker` beside an empty list."
+        ),
         (
             "PAGING (additive): `limit` / `offset` page the `holdings` rows "
             "only -- totalHoldings, holdingsReturned, nonBorrowerRowsExcluded, "
             "excludedRowsFairValue, totalFairValue and its arbitration, "
-            "weightedAvgPrice, byLienPosition, topIndustries and "
+            "weightedAvgPrice, topIndustries and "
             "portfolioStructure all stay computed over ALL rows; a call "
             "declaring either gets `page` {limit, offset, returned, total, "
             "hasMore} and a `completeness` block with total_available; an "
@@ -947,88 +974,114 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
     ),
     "ol_bdc_borrower_dispersion": (
         (
+            "`mark_basis` names a tranche whose mark is not a price: "
+            "'unfunded_commitment' (cost 0) or 'commitment_basis' (partly "
+            "funded: par mark >5 points below a cost mark of 90+). Such "
+            "tranches are out of the lender row's marked_price (null on a "
+            "single-tranche lender) and their yields are withheld."
+        ),
+        (
+            "Over budget, a tranche omits keys equal to its lender row's "
+            "(`compaction` says so); nothing is removed."
+        ),
+        (
+            "KEY RESOLUTION: `borrower_norm` is the stored key or a name; "
+            "`match_type` is exact, normalized ('Coupa Holdings, LLC' -> "
+            "'coupa'), prefix / substring (as search_bdc_borrower), "
+            "ambiguous (none picked; `candidates`), none (no match, or under "
+            "3 letters/digits), or unresolved (the store did not answer; the "
+            "key passed is kept). `resolved_from` {input, borrower_norm, "
+            "method} is set when the served key differs."
+        ),
+        (
             "Envelope: {summary, borrower_norm, count, lender_count, "
-            "tranche_count, lenders, include_stale, stale_lenders_excluded, "
-            "spread_unit, base_rate, yield_disclosure, rows_above_par, "
+            "current_lender_count, non_current_lender_count, "
+            "current_lender_basis, tranche_count, lenders, include_stale, "
+            "stale_lenders_excluded, inactive_lenders_excluded, spread_unit, "
+            "base_rate, yield_disclosure, rows_above_par, "
             "rows_commitment_basis, as_of, completeness}."
         ),
         (
             "`lenders` is ONE row per BDC lender (count == lender_count), "
-            "ranked by the lender's par-weighted spread_bps, widest first, with "
-            "its funded debt tranches nested under `tranches` (tranche_count "
-            "counts them all); a multi-tranche lender row sums fair_value and "
-            "par_amount, par-weights spread_bps and marked_price, and nulls any "
+            "current lenders first, each group ranked by par-weighted "
+            "spread_bps over its pik_leg_excluded=false tranches, widest "
+            "first, its funded debt tranches nested under "
+            "`tranches`; a multi-tranche row sums fair_value and par_amount, "
+            "par-weights spread_bps and marked_price, and nulls any "
             "per-tranche field that differs (lender_row_basis says so)."
         ),
         (
             "Each tranche, and a single-tranche lender row, is {bdc_ticker, "
-            "bdc_name, filing_date, bdc_latest_filing, is_stale_vs_bdc_latest, "
-            "filer_status, successor_ticker, security_type, lien_position, "
-            "rate_type, maturity_date, spread, spread_bps, marked_price, "
-            "mark_as_of, mark_above_par, mark_above_par_basis, fair_value, "
-            "non_accrual, current_yield_pct, spread_to_maturity_bps, "
+            "bdc_name, filing_date, bdc_latest_filing, "
+            "is_stale_vs_bdc_latest, filer_status, successor_ticker, "
+            "is_current_lender, security_type, lien_position, rate_type, "
+            "maturity_date, spread, spread_bps, marked_price, mark_as_of, "
+            "mark_above_par, mark_above_par_basis, fair_value, non_accrual, "
+            "current_yield_pct, spread_to_maturity_bps, "
             "all_in_simple_yield_pct, yield_basis, yield_suppressed, "
-            "pik_leg_excluded, par_amount, cost_amount, mark_basis, "
-            "mark_basis_note}."
+            "pik_leg_excluded, par_amount, par_currency, cost_amount, "
+            "mark_basis, mark_basis_note, benchmark_note}."
         ),
         (
-            "UNITS TRAP: `spread` is the RAW AS-FILED number and is MIXED-UNIT "
-            "across filers -- one BDC files 5.75 (percent) for what another "
-            "files as 575 (bps) -- so never average or diff `spread` blind; "
-            "compare lenders on `spread_bps` (normalised basis points, the "
-            "ranking key; `spread_unit` says so). marked_price is out of 100; "
-            "fair_value is whole USD."
+            "UNITS TRAP: `spread` is the RAW AS-FILED number and is "
+            "MIXED-UNIT across filers (5.75 at one, 575 at another): compare lenders on `spread_bps` only (`spread_unit`). "
+            "marked_price is out of 100; fair_value is whole USD."
         ),
         (
-            "STALENESS: `filing_date` is the filing the row came from and "
-            "`bdc_latest_filing` that BDC's newest filing; "
-            "`is_stale_vs_bdc_latest` true means the BDC has filed since "
-            "without this borrower (an exited position) -- such lenders are "
-            "EXCLUDED by default, in the query before `limit` "
-            "(stale_lenders_excluded counts them; include_stale=true shows "
-            "them) -- and `filer_status` 'inactive' with `successor_ticker` "
-            "marks a wound-down lender whose frozen final filing still appears."
+            "STALENESS: a CURRENT lender is an ACTIVE BDC whose newest filing "
+            "names the borrower (the search_bdc_borrower / "
+            "ol_bdc_top_borrowers basis). `is_stale_vs_bdc_latest` true "
+            "(filed since without it: exited) and `filer_status` 'inactive' "
+            "(wound down; its frozen final filing is its own newest forever; "
+            "`successor_ticker`) are not: both are EXCLUDED by default, "
+            "before `limit` (stale_lenders_excluded, "
+            "inactive_lenders_excluded); include_stale=true lists them after "
+            "the current lenders, is_current_lender false. "
+            "possible_related_borrowers and possible_related_key: unreviewed "
+            "name-match hints."
+        ),
+        (
+            "NON-USD: where `par_currency` is not USD, par sits beside a USD "
+            "fair value, so marked_price, a SOFR rate_type (the parser's "
+            "default; `benchmark_note`) and yields are withheld; a lender row "
+            "mixing currencies has par_amount null."
         ),
         (
             "YIELDS: current_yield_pct / spread_to_maturity_bps / "
             "all_in_simple_yield_pct are serve-time Oxford Ledge computations "
-            "(SOFR read at serve time from `base_rate`, never stored); "
-            "`yield_suppressed` names why a yield is null (non-accrual, pure "
-            "PIK, unpriced floor) and `yield_disclosure` states the method; "
-            "rows with mark_above_par, or with mark_basis 'commitment_basis' "
-            "(the mark per 100 of par sits more than 5 points below the mark "
-            "per 100 of cost on a loan marked at 90 or more of its cost: a "
-            "partly funded commitment), carry no serve-time yields at all."
+            "(SOFR from `base_rate`, never stored); `yield_suppressed` names "
+            "why one is null and `yield_disclosure` states the method; rows "
+            "with mark_above_par or a mark_basis carry none."
         ),
         (
-            "ABOVE-PAR TRAP: marked_price is fair value over FILED principal, "
-            "and filers differ on what principal tracks -- a row above 100 "
-            "carries mark_above_par=true plus a mark_above_par_basis sentence "
-            "(par may exclude capitalised PIK/OID accretion, or the filer's "
-            "principal field may equal cost; FV/par and FV/cost differ) and "
-            "rows_above_par counts them, so do NOT read such a row as a credit "
-            "premium without checking fair_value against cost."
+            "ABOVE-PAR TRAP: marked_price is fair value over FILED principal; "
+            "a row above 100 carries mark_above_par=true and a "
+            "mark_above_par_basis sentence (par may exclude capitalised "
+            "PIK/OID accretion, or equal cost), counted by rows_above_par -- "
+            "do NOT read it as a credit premium without checking fair_value "
+            "against cost."
         ),
         (
-            "Debt tranches only (equity excluded). Rows are each BDC's most "
-            "recent filing THAT HOLDS this borrower, so vintages can differ "
-            "across lenders. A single lender comes back as ONE row (count=1); "
-            "an empty result means the key is not in the corpus as a funded "
-            "debt position (equity-only, unfunded-only, or an unknown key)."
+            "Debt tranches only (equity excluded), each lender at its most "
+            "recent filing THAT HOLDS this borrower, so vintages can differ. "
+            "A single lender comes back as ONE row (count=1); empty means the "
+            "key is not in the corpus as a funded debt position (equity-only, "
+            "unfunded-only, or an unknown key)."
         ),
         (
-            "maturity_date_precision ('day' | 'month' | 'year' | null) is the "
-            "precision the filer's SOI printed; a month-precision maturity "
-            "cannot anchor the day-count, so spread_to_maturity_bps is null "
-            "with margin_suppressed_reason 'no_maturity' and "
-            "margin_suppressed_note saying the maturity is partial, not missing "
-            "(likewise when the served date is already past)."
+            "maturity_date_precision ('day' | 'month' | 'year' | null) is "
+            "what the filer printed; a month-precision maturity cannot "
+            "anchor the day-count, so spread_to_maturity_bps is null with "
+            "margin_suppressed_reason 'no_maturity' and "
+            "margin_suppressed_note saying the maturity is partial, not "
+            "missing (likewise when it is past)."
         ),
         (
-            "TRUNCATION: the `completeness` block in the payload is the runtime "
-            "truth -- complete=true means under-cap, complete=null means "
+            "TRUNCATION: `completeness` is the runtime truth: "
+            "complete=true means under-cap, complete=null means "
             "exactly-at-cap and undecidable (read `more_available_hint`); an "
-            "out-of-range `limit` is REFUSED as INVALID_PARAMS, never clamped."
+            "out-of-range `limit` is REFUSED as INVALID_PARAMS, never "
+            "clamped."
         ),
     ),
     "ol_bdc_common_borrowers": (
@@ -1244,8 +1297,8 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
             "Omit BOTH args for the newest month's full class breakdown (one "
             "row per security class, in statement order); pass security_type "
             "AND security_class together for that one class's monthly history "
-            "-- passing only one of them is IGNORED and you get the "
-            "latest-month breakdown."
+            "-- passing only one of them raises INVALID_PARAMS naming the "
+            "missing one."
         ),
         (
             "Rows are {record_date, security_type_desc, security_class_desc, "
@@ -1339,9 +1392,8 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
     ),
     "ol_federal_contracts": (
         (
-            "TWO SHAPES, and one of `ticker` or `fiscal_year` is REQUIRED "
-            "(neither raises INVALID_PARAMS; if both are given, `ticker` wins "
-            "and `fiscal_year` is ignored)."
+            "TWO SHAPES, and exactly one of `ticker` or `fiscal_year` is "
+            "REQUIRED (neither, or both, raises INVALID_PARAMS)."
         ),
         (
             "With `ticker`: {summary, ticker, as_of, obligations} where each "

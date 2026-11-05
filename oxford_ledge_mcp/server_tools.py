@@ -56,8 +56,7 @@ TOOLS = [
             "WITHHELD into `superseded_parents`; do NOT add those rows back into "
             "`holders` or into any total, which restores the double count the "
             "fold removes. An empty `holders` list is a scoped statement, not "
-            "proof that nobody owns the stock. `ticker` is required. Caveats ride "
-            "the response's tool_notes. [Requires API mode]"),
+            "proof that nobody owns the stock. `ticker` is required. [Requires API mode]"),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -76,8 +75,7 @@ TOOLS = [
             "date (filing date), url (the EDGAR document)}. The read covers only "
             "SEC's most-recent-1000 submissions index for the filer, so nothing "
             "older than `completeness.windowFrom` is visible here. Fetched "
-            "directly from data.sec.gov (no key needed); cached 1h. Caveats ride "
-            "the response's tool_notes."
+            "directly from data.sec.gov (no key needed); cached 1h."
         ),
         "inputSchema": {
             "type": "object",
@@ -103,7 +101,7 @@ TOOLS = [
             "trades: do not add them to share counts. A 4/A that repeats its "
             "original line is served once (supersedesAccession names the folded "
             "original). Leave issuerSelfFiled rows out of any total. `ticker` is "
-            "required. Caveats ride the response's tool_notes. [Requires API "
+            "required. [Requires API "
             "mode]"
         )),
         "inputSchema": {
@@ -136,8 +134,7 @@ TOOLS = [
             "withheld: 'split_basis'}), never rescaled; `basis` is Oxford Ledge's "
             "split-basis check and every other value is the filing's, verbatim. "
             "An IFRS reporter, or a Canadian MJDS filer reporting on 6-K in CAD, "
-            "is refused as DATA_UNAVAILABLE. No key needed; cached 1h. Caveats "
-            "ride the response's tool_notes."),
+            "is refused as DATA_UNAVAILABLE. No key needed; cached 1h."),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -161,7 +158,7 @@ TOOLS = [
             "`history_coverage`. A partial curve carries a `completeness` block "
             "naming the missing tenors; a curve with no readable tenor raises "
             "DATA_UNAVAILABLE. Verbatim FRED values, nothing derived. Requires "
-            "FRED_API_KEY; cached 1h. Caveats ride the response's tool_notes."
+            "FRED_API_KEY; cached 1h."
         ),
         "inputSchema": {
             "type": "object",
@@ -181,11 +178,10 @@ TOOLS = [
             "only, decided in three steps: a REFUSED roster of 14 ids with a "
             "known non-government rights holder (the ICE BofA OAS family, VIXCLS, "
             "UMCSENT, MICH, SP500, DJIA, NASDAQCOM, MORTGAGE30US, AAA) is refused "
-            "with INVALID_PARAMS and NO request at all; a CLEARED roster of 40 "
+            "with INVALID_PARAMS and NO request at all; a CLEARED roster of 42 "
             "reviewed federal series always serves; anything else is decided by "
             "FRED's own series metadata -- a third-party copyright notice or a "
-            "named licensor is refused. Requires FRED_API_KEY; cached 1h. Caveats "
-            "ride the response's tool_notes."
+            "named licensor is refused. Requires FRED_API_KEY; cached 1h."
         ),
         "inputSchema": {
             "type": "object",
@@ -212,7 +208,7 @@ TOOLS = [
             "`description` is an excerpt of the filing text. `event_type` filters "
             "on the stored category; for M&A use acquisition_disposition. An "
             "unreachable store REFUSES rather than serving events=[]. `ticker` is "
-            "required. Caveats ride the response's tool_notes. [Requires API "
+            "required. [Requires API "
             "mode]"
         )
         ),
@@ -273,7 +269,7 @@ TOOLS = [
             "`_meta.ai_generated: true`. A miss is {found: false} -- a search "
             "miss, not a finding of no BDC exposure. `limit` / `offset` page "
             "`holders` only. Source: SEC EDGAR BDC schedules of investments "
-            "(~45-60 day lag). Caveats ride the response's tool_notes. [Requires "
+            "(~45-60 day lag). [Requires "
             "API mode]"
         )
         ),
@@ -303,7 +299,7 @@ TOOLS = [
             "totalFairValue and the arbitration are Oxford Ledge's parse, not "
             "filer-published figures. Borrower-keyed counterpart: "
             "search_bdc_borrower. Source: SEC EDGAR BDC filings (Oxford Ledge "
-            "parse). Caveats ride the response's tool_notes. [Requires API mode]"
+            "parse). [Requires API mode]"
         ),
         "inputSchema": {
             "type": "object",
@@ -317,18 +313,17 @@ TOOLS = [
             "BDC that holds its debt, NEWEST QUARTER FIRST: per-quarter min/max "
             "and par-weighted average marks (percent of par, 2dp), holding-row "
             "and holder counts, and the contributing BDC tickers. Returns "
-            "{borrowerNorm, count, quarters, units}. Exact borrower_norm match "
-            "only -- resolve the key with search_bdc_borrower first. ABOVE-PAR "
+            "{borrowerNorm, count, quarters, units}. borrower_norm takes a key "
+            "or a borrower name (see matchType). ABOVE-PAR "
             "TRAP: a mark above 100 is a par-basis artifact until fair value is "
             "checked against cost on the holding rows (get_bdc_holdings), NOT a "
             "credit premium. ATTRIBUTION: Oxford Ledge's parse of SEC EDGAR BDC "
-            "schedules of investments (ol-derived), not a filer-published series. "
-            "Caveats ride the response's tool_notes. [Requires API mode]"
+            "schedules of investments (ol-derived), not a filer-published series. [Requires API mode]"
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "borrower_norm": {"type": "string", "description": "Normalized borrower key, matched EXACTLY (take borrowerNorm from a search_bdc_borrower result)"},
+                "borrower_norm": {"type": "string", "description": "Borrower key (borrowerNorm from search_bdc_borrower) or a borrower name; resolved to the stored key (see matchType)"},
                 "quarters": {"type": "integer", "minimum": 1, "maximum": 16, "default": 8, "description": "Most-recent quarters to return (1-16, default 8)"},
             },
             "required": ["borrower_norm"],
@@ -350,8 +345,7 @@ TOOLS = [
             "while every total stays computed over the whole book, and nothing is "
             "dropped to fit. The totals, structure metrics and arbitration are "
             "Oxford Ledge's parse of SEC EDGAR schedule-of-investments filings "
-            "(10-Q/10-K), not filer-published figures. `ticker` is required. "
-            "Caveats ride the response's tool_notes. [Requires API mode]"
+            "(10-Q/10-K), not filer-published figures. `ticker` is required. [Requires API mode]"
         )
         ),
         "inputSchema": {
@@ -382,8 +376,7 @@ TOOLS = [
             "10-K note extraction. Researcher tier: the refusal is AUTH_REQUIRED naming "
             "the tier -- keyless, it says the client is anonymous and the "
             "operator sets OXFORD_LEDGE_API_KEY; with a valid key on a lower "
-            "plan, it says THE KEY IS VALID and the plan is what is missing. "
-            "Caveats ride the response's tool_notes. [Requires API mode]"
+            "plan, it says THE KEY IS VALID and the plan is what is missing. [Requires API mode]"
         ),
         "inputSchema": {
             "type": "object",
@@ -411,8 +404,7 @@ TOOLS = [
             "cash-flow tags, 24h cache. Researcher tier: the refusal is AUTH_REQUIRED "
             "naming the tier -- keyless, it says the client is anonymous and the "
             "operator sets OXFORD_LEDGE_API_KEY; with a valid key on a lower "
-            "plan, it says THE KEY IS VALID and the plan is what is missing. "
-            "Caveats ride the response's tool_notes. [Requires API mode]"
+            "plan, it says THE KEY IS VALID and the plan is what is missing. [Requires API mode]"
         ),
         "inputSchema": {
             "type": "object",
@@ -436,7 +428,7 @@ TOOLS = [
             "do NOT sum across types. `holdings` is truncated to max_holdings "
             "(default 50, cap 500) while the totals cover the whole filing. "
             "Source: SEC EDGAR 13F-HR, ~45-day quarterly delay; heavy operation, "
-            "max 2 concurrent. Caveats ride the response's tool_notes. [Requires "
+            "max 2 concurrent. [Requires "
             "API mode]"
         ),
         "inputSchema": {
@@ -470,13 +462,19 @@ TOOLS = [
             "author's exact words, and credit it with the `attribution` line. "
             "Returns a flat fact: {quote, author, source, source_year, category, "
             "subcategory, era, difficulty, verbatim, attribution}. Cached 24h per "
-            "argument set -- vary `category` for a different pick. Caveats ride "
-            "the response's tool_notes. [Requires API mode]"
+            "argument set -- vary `category` for a different pick. [Requires API mode]"
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "category": {"type": "string", "description": "Optional category, matched case-insensitively. The vocabulary is EXACTLY: principle, historical_fact, psychology, quote, case_study, contrarian, mistake. An unknown value returns a no-data error -- retry with one of the listed values. CORRECTED 2026-08-11 -- six of the seven previously documented here never existed."},
+                # 2026-10-18 (usability audit U-3): a closed vocabulary is an
+                # `enum`, so the seam refuses an unknown value (INVALID_PARAMS,
+                # listing the values) before any request. Lowercase, exact:
+                # this package's validator matches an enum exactly.
+                "category": {"type": "string",
+                             "enum": ["principle", "historical_fact", "psychology", "quote",
+                                      "case_study", "contrarian", "mistake"],
+                             "description": "Optional category, one of the listed lowercase values; any other value is refused (INVALID_PARAMS) naming them. CORRECTED 2026-08-11 -- six of the seven previously documented here never existed."},
             },
         },
     },
@@ -504,8 +502,7 @@ TOOLS = [
             "default 2 (max 50). An out-of-range `limit` is REFUSED, never "
             "clamped; the `completeness` block is the runtime truth on "
             "truncation. Source: SEC EDGAR BDC schedules of investments (Oxford "
-            "Ledge parse; ol-derived); FREE (no paywall on the hosted channel). "
-            "Caveats ride the response's tool_notes. [Requires API mode]"
+            "Ledge parse; ol-derived); FREE (no paywall on the hosted channel). [Requires API mode]"
         ),
         "inputSchema": {
             "type": "object",
@@ -530,17 +527,16 @@ TOOLS = [
             "MOAT: cross-lender loan-pricing DISPERSION for one private-credit "
             "borrower -- how N different BDCs each price the SAME loan (spread / "
             "mark / fair value); when one BDC marks a borrower S+550 @ 98 and "
-            "another S+575 @ 99, the lenders disagree on the credit. Pass the "
-            "canonical `borrower_norm` (from ol_bdc_top_borrowers or "
-            "search_bdc_borrower). Returns {summary, borrower_norm, count, "
+            "another S+575 @ 99, the lenders disagree on the credit. Pass "
+            "`borrower_norm` (a key from ol_bdc_top_borrowers or "
+            "search_bdc_borrower, or a name). Returns {summary, borrower_norm, count, "
             "lender_count, tranche_count, lenders, ...}: ONE row per BDC lender, "
             "widest spread first, tranches nested. UNITS TRAP: `spread` is the "
             "raw as-filed number and mixes percent and bps across filers -- "
-            "compare lenders on `spread_bps` only. Exited positions are excluded "
-            "by default (include_stale=true shows them). Default 25 lenders, hard "
+            "compare lenders on `spread_bps` only. Exited/inactive lenders are "
+            "excluded by default (include_stale shows them). Default 25 lenders, "
             "cap 100. Source: SEC EDGAR BDC schedules of investments (Oxford "
-            "Ledge parse; ol-derived); FREE (no paywall on the hosted channel). "
-            "Caveats ride the response's tool_notes. [Requires API mode]"
+            "Ledge parse; ol-derived); FREE (no paywall on the hosted channel). [Requires API mode]"
         )
         ),
         "inputSchema": {
@@ -548,7 +544,7 @@ TOOLS = [
             "properties": {
                 "borrower_norm": {
                     "type": "string",
-                    "description": "Canonical normalized borrower key (from ol_bdc_top_borrowers or borrower search).",
+                    "description": "Borrower key (from ol_bdc_top_borrowers or search_bdc_borrower) or a borrower name such as 'Coupa Holdings, LLC'; resolved to the stored key (see match_type).",
                 },
                 "limit": {
                     "type": "integer",
@@ -557,7 +553,7 @@ TOOLS = [
                 },
                 "include_stale": {
                     "type": "boolean",
-                    "description": "Include lenders whose newest filing no longer names this borrower (stale marks). Default false.",
+                    "description": "Include NON-CURRENT lenders: those whose newest filing no longer names this borrower (stale marks) and inactive (wound-down) filers' frozen final filings, listed after the current lenders. Default false.",
                 },
             },
             "required": ["borrower_norm"],
@@ -577,8 +573,7 @@ TOOLS = [
             "INVALID_PARAMS, limit 50/200, min_holders max 50. Feed a "
             "borrower_norm to ol_bdc_borrower_dispersion for cross-lender "
             "pricing. Source: SEC EDGAR BDC schedules of investments (Oxford "
-            "Ledge parse -- ol-derived); FREE (no paywall on the hosted channel). "
-            "Caveats ride the response's tool_notes. [Requires API mode]"
+            "Ledge parse -- ol-derived); FREE (no paywall on the hosted channel). [Requires API mode]"
         ),
         "inputSchema": {
             "type": "object",
@@ -639,8 +634,7 @@ TOOLS = [
                        "lands about one quarter after quarter-end, so a short `days` window "
                        "is EMPTY BY CONSTRUCTION -- not evidence that nothing was filed. "
                        "`limit` default 50, hard cap 200. Source: SEC EDGAR Form D data sets "
-                       "(public domain); FREE (no paywall on the hosted channel). Caveats "
-                       "ride the response's tool_notes. [Requires API mode]",
+                       "(public domain); FREE (no paywall on the hosted channel). [Requires API mode]",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -676,8 +670,7 @@ TOOLS = [
                        "call it the period's insider buying. totalValue and the fallback "
                        "`position` label are Oxford Ledge derivations (basis hybrid). "
                        "Source: SEC EDGAR Form 4 (public domain); FREE (no paywall on the "
-                       "hosted channel). Pairs with get_insider_trades (one ticker). Caveats "
-                       "ride the response's tool_notes. [Requires API mode]",
+                       "hosted channel). Pairs with get_insider_trades (one ticker). [Requires API mode]",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -716,7 +709,7 @@ TOOLS = [
                        "an absence of fails: read `coverage` and `summary` before quoting a "
                        "window as fail-free. Figures are as SEC published: NOT "
                        "split-adjusted. Source: SEC Fails-to-Deliver dataset (published "
-                       "twice monthly, ~3-week lag). Caveats ride the response's tool_notes. "
+                       "twice monthly, ~3-week lag). "
                        "[Requires API mode]",
         "inputSchema": {
             "type": "object",
@@ -751,7 +744,7 @@ TOOLS = [
                        "reporting realignment, so cross-check get_holders before reading it "
                        "as a sale. FRESHNESS: keyless callers are served STORED rows and "
                        "never trigger the EDGAR refresh -- read `stale` and `stale_basis`. "
-                       "Source: SEC EDGAR. Caveats ride the response's tool_notes. [Requires "
+                       "Source: SEC EDGAR. [Requires "
                        "API mode]",
         "inputSchema": {
             "type": "object",
@@ -774,24 +767,24 @@ TOOLS = [
         "description": "US Treasury debt composition from the Monthly Statement of the "
                        "Public Debt. Omit BOTH args for the newest month's full class "
                        "breakdown; pass security_type AND security_class together for that "
-                       "one class's monthly history (passing only one of them is IGNORED). "
+                       "one class's monthly history (only one of them is refused). "
                        "Returns {summary, rows}. AMOUNTS ARE IN MILLIONS OF USD -- a "
                        "28,000,000 value means $28 trillion. The breakdown holds component "
                        "AND Total rows, so summing a column double-counts. `limit` (series "
                        "only) default 120 months, hard cap 360. Sibling of get_yield_curve. "
                        "Source: Treasury.gov MSPD (public domain); FREE (no paywall on the "
-                       "hosted channel). Caveats ride the response's tool_notes. [Requires "
+                       "hosted channel). [Requires "
                        "API mode]",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "security_type": {
                     "type": "string",
-                    "description": "e.g. 'Total Public Debt Outstanding' (with security_class for a series).",
+                    "description": "e.g. 'Total Public Debt Outstanding'. Sent only together with security_class, for a series.",
                 },
                 "security_class": {
                     "type": "string",
-                    "description": "Class within the type; '_' for Total rows.",
+                    "description": "Class within the type; '_' for Total rows. Sent only together with security_type.",
                 },
                 "limit": {
                     "type": "integer",
@@ -823,7 +816,7 @@ TOOLS = [
                        "market_key and market_label (Oxford Ledge's curated market catalog), "
                        "matched_market and candidates (Oxford Ledge's resolver over that "
                        "catalog) and mm_net (mm_long minus mm_short, computed by Oxford "
-                       "Ledge). Caveats ride the response's tool_notes. [Requires API mode]",
+                       "Ledge). [Requires API mode]",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -853,8 +846,7 @@ TOOLS = [
                        "world. `limit` default 25, hard cap 100. Source: FDIC.gov (public "
                        "domain); FREE (no paywall on the hosted channel). ATTRIBUTION: every "
                        "field is FDIC BankFind verbatim EXCEPT `ticker`, which is an Oxford "
-                       "Ledge-verified CERT-to-ticker mapping, not an FDIC-published field. "
-                       "Caveats ride the response's tool_notes. [Requires API mode]",
+                       "Ledge-verified CERT-to-ticker mapping, not an FDIC-published field. [Requires API mode]",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -875,8 +867,8 @@ TOOLS = [
         "name": "ol_federal_contracts",
         "description": "Federal-contract obligation history for a ticker, OR the fiscal-year "
                        "leaderboard -- for government-revenue-dependence diligence. TWO "
-                       "SHAPES: one of `ticker` or `fiscal_year` is REQUIRED (if both, "
-                       "`ticker` wins). With `ticker`: per-fiscal-year obligations (USD, the "
+                       "SHAPES: exactly one of `ticker` or `fiscal_year` is REQUIRED (both "
+                       "is refused). With `ticker`: per-fiscal-year obligations (USD, the "
                        "ten largest recipients, dropped_unresolved), NEWEST FY FIRST; with "
                        "fiscal_year only: a leaderboard, largest first. A fiscal year still "
                        "in progress is PARTIAL (period_complete false) and year-to-date -- "
@@ -884,18 +876,17 @@ TOOLS = [
                        "company-reported revenue. `limit` default 20, hard cap 100. Source: "
                        "USAspending.gov (public domain; OL ticker-crosswalked); FREE (no "
                        "paywall on the hosted channel). Attributing awards to a ticker is an "
-                       "Oxford Ledge curated crosswalk. Caveats ride the response's "
-                       "tool_notes. [Requires API mode]",
+                       "Oxford Ledge curated crosswalk. [Requires API mode]",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "ticker": {
                     "type": "string",
-                    "description": "Stock ticker (omit for the FY leaderboard).",
+                    "description": "Stock ticker for its per-year history (omit for the FY leaderboard; not with fiscal_year).",
                 },
                 "fiscal_year": {
                     "type": "integer",
-                    "description": "Fiscal year for the top-contractors leaderboard.",
+                    "description": "Fiscal year for the top-contractors leaderboard (not with ticker).",
                 },
                 "limit": {
                     "type": "integer",
@@ -918,8 +909,7 @@ TOOLS = [
                        "ticker, not a schedule. Source: USPTO (public domain); FREE (no "
                        "paywall on the hosted channel). ATTRIBUTION: every filing field is "
                        "USPTO ODP verbatim EXCEPT `ticker`, which is an Oxford Ledge "
-                       "applicant-name resolution, not a USPTO field. Caveats ride the "
-                       "response's tool_notes. [Requires API mode]",
+                       "applicant-name resolution, not a USPTO field. [Requires API mode]",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -951,7 +941,7 @@ TOOLS = [
                        "capped at 25; limit default 10 / hard 50 per direction. ATTRIBUTION: "
                        "Oxford Ledge's parse of SEC EDGAR BDC schedules of investments "
                        "(ol-derived), not a filer-published series; FREE (no paywall on the "
-                       "hosted channel). Caveats ride the response's tool_notes. [Requires "
+                       "hosted channel). [Requires "
                        "API mode]",
         "inputSchema": {
             "type": "object",
@@ -986,7 +976,7 @@ TOOLS = [
                        "ol_bdc_borrower_dispersion and ol_bdc_top_borrowers. ATTRIBUTION: "
                        "Oxford Ledge's parse of SEC EDGAR BDC schedules of investments "
                        "(ol-derived), not a filer-published series; FREE (no paywall on the "
-                       "hosted channel). Caveats ride the response's tool_notes. [Requires "
+                       "hosted channel). [Requires "
                        "API mode]",
         "inputSchema": {
             "type": "object",
