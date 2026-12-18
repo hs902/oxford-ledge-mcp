@@ -222,7 +222,10 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
         ),
         (
             "`type` is the raw SEC code, `transTypeLabel` its decode, "
-            "`is_open_market` is true only for codes P and S."
+            "`is_open_market` is true only for codes P and S. The field name is "
+            "historical: a code P or S row can be a trade on the stock market or a "
+            "private one, including with the company itself, and the footnotes "
+            "that say which are not read here."
         ),
         (
             "`shares` is SIGNED (negative on dispositions); `pricePerShare` is "
@@ -1152,9 +1155,11 @@ TOOL_NOTES: dict[str, tuple[str, ...]] = {
             "NEWEST FIRST."
         ),
         (
-            "Open-market purchases only (SEC transaction_code 'P'); option "
+            "Reported purchases only (SEC transaction_code 'P'); option "
             "exercises, grants and sales are excluded, as are issuers filing on "
-            "themselves."
+            "themselves. A reported purchase can be a buy on the stock market or "
+            "a private one, including shares bought from the company itself. The "
+            "footnotes that say which are not read here."
         ),
         (
             "`totalValue` is USD (dollars, with cents) = |shares| x price, "

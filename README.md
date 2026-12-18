@@ -1,49 +1,62 @@
 # Oxford Ledge MCP Server
 
-> **Last updated:** 2026-11-05
-> **Version:** 3.8.4 (gov-public-data-only surface; CUSIP + third-party-FRED carve-outs)
+> **Last updated:** 2026-12-17
+> **Version:** 3.8.5 (gov-public-data-only surface; CUSIP + third-party-FRED carve-outs)
 
 <!-- mcp-name: com.oxfordledge/oxford-ledge -->
 
-Ask your assistant; it reads the public record. This package lets Claude, Codex, Cursor or any client that speaks the [Model Context Protocol](https://modelcontextprotocol.io/) look things up in SEC filings and fundamentals, 13F holdings, insider trades, BDC loan books, and Treasury, FRED, FDIC, USAspending, USPTO and CFTC data, with the source named on the answer.
+[![PyPI](https://img.shields.io/pypi/v/oxford-ledge-mcp)](https://pypi.org/project/oxford-ledge-mcp/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/hs902/oxford-ledge-mcp/blob/main/LICENSE) [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-com.oxfordledge%2Foxford--ledge-green)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.oxfordledge/oxford-ledge)
+
+Ask your assistant and it reads the public record. 29 tools for SEC EDGAR filings and XBRL fundamentals, 13F institutional holdings, Form 4 insider trades, BDC private-credit loan books, and FRED, Treasury, FDIC, USAspending, USPTO and CFTC data, with the source named on the answer. Works with Claude Desktop, Claude Code, Codex and any client that speaks the [Model Context Protocol](https://modelcontextprotocol.io/).
 
 **Install:** `pip install oxford-ledge-mcp` (Python 3.9 or later, no third-party dependencies). **Connect:** step-by-step setup for each client, and a free API key, at **[oxfordledge.com/mcp](https://www.oxfordledge.com/mcp)**. **Registry:** listed in the official [MCP Registry](https://registry.modelcontextprotocol.io/) as `com.oxfordledge/oxford-ledge`, with this package and, as its remote, the hosted server at `https://www.oxfordledge.com/mcp`.
 
-Free on every Oxford Ledge plan, and a few tools run with no account at all (see *Standalone mode* below). The release notes come next; what the tools cover, the three modes, the tool list and the data terms follow them.
+## Quick start
 
-## Release notes
-
-**This is 3.8.4.** No tool or argument is added, renamed or removed. **Added -- keys the Oxford Ledge server already sends now pass this package's fail-closed emit filter (an installed 3.8.3 strips them):** on the nine BDC tools, `withheldFilings` names a stored filing Oxford Ledge withholds because it read it wrongly (a quarter the answer skipped), and `get_bdc_list` / `get_bdc_holdings` carry `fallbackFiling` when a BDC's newest filing is the withheld one; `get_bdc_borrower_mark_history` and `ol_bdc_borrower_dispersion` accept a borrower name as well as the stored key -- "Coupa" or "Coupa Holdings, LLC" reaches "coupa" -- and say how it resolved (`match_type` / `resolved_from` / `candidates` on `ol_bdc_borrower_dispersion`, `matchType` / `resolvedFrom` / `candidates` on `get_bdc_borrower_mark_history`; a name matching several borrowers picks none and lists them); `ol_bdc_borrower_dispersion` says which lenders are current (`is_current_lender`, `current_lender_count`, `inactive_lenders_excluded`), which loans are not in U.S. dollars (`par_currency`, `benchmark_note`) and when an over-budget answer was folded (`compaction`), and carries `fred_notice` beside its SOFR `base_rate`; `get_bdc_holdings` and `search_bdc_borrower` rows carry `markStatus` (an undrawn or partly funded commitment, whose mark is not a price), `lienClass` and `lienDetail`, with `weightedAvgPriceBasis`, the `portfolioStructure` share basis and `fairValueReconciliation` on the holdings and `costAmount` and `descriptionLabel` on the borrower search; `ol_bdc_mark_changes` labels each `comparison`, and `ol_bdc_credit_quality` carries its `reconciliation` block; `search_bdc_borrower` (`possibleRelatedBorrowers`, `possibleRelatedBorrowersBasis`, `possibleRelatedBorrowersNote`, and `possibleRelatedBorrowerNorm` on an exited holder row) and `ol_bdc_borrower_dispersion` (`possible_related_borrowers`, and `possible_related_key` on an exited lender row) list other stored borrower keys that may be the same company -- possibly the same company (automated name match, not reviewed): never summed, and no exit is relabelled. **Added:** every refusal says whether a retry can help (`retryable`). **Changed:** `get_value_investing_fact` `category` is an enum of the seven stored categories (another value is refused before a request is sent); `get_fred_data`'s cleared roster adds EFFR and FYFSD (42 series); the tool-notes pointer left the 29 descriptions and is said once at connect. **Host-side (an installed 3.8.3 sees it too):** BDC tools refuse a ticker that is not a tracked BDC, and `get_bdc_holdings` refuses one instead of returning it as data; `ol_treasury_debt` and `ol_federal_contracts` refuse an argument combination they used to ignore. Every change is listed in [CHANGELOG.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/CHANGELOG.md).
-
-**3.8.3 (the previous cut).** A patch release on 3.8.2: no tool or argument is added, renamed or removed. **Fixed:** in `get_fundamentals`' `LongTermDebt` series, a year the filer tags only the noncurrent portion now adds that year's `LongTermDebtCurrent` (us-gaap LongTermDebt's own definition) only where the filer's own tags prove the identity -- at least one year carries all three facts and every such year agrees -- and `concepts` names the composed cell; a filer's series can still mix composed and noncurrent-only years, and commercial paper and short-term borrowings are still never summed. **Fixed:** `get_sec_filings` refuses an unknown ticker or CIK (`DATA_UNAVAILABLE`) instead of answering an empty list as a success. **Added:** `get_yield_curve` carries `unit: "percent"`.
-
-**3.8.2.** A patch release on 3.8.1: no tool or argument is added, renamed or removed, and no data key is renamed or removed. **Added:** `ol_bdc_top_borrowers` rows keep `fair_value_holders` and `inactive_holder_fair_value` (how much of a merged-away lender's frozen mark was left out of the cross-holder sum). **Fixed:** the refusals that tell an operator where an API key is made pointed at an on-screen control the Oxford Ledge site has since removed; they now say "press K or open Settings -> API keys", the route the site and the hosted server name. **Changed:** the `get_debt_maturities` and `get_capital_allocation` description text names the tier "Researcher", the name on the pricing page; the `[Tier: plus]` prefix and the refusal keep `plus`, the tier key the API takes. Other allowlist changes in this cut govern the hosted server's anonymous answers, not this package (see CHANGELOG).
-
-**3.8.1.** A patch release on 3.8.0: no tool, argument or data key is added, renamed or removed. **Changed:** every request this package sends to Oxford Ledge -- the REST proxy calls and both hosted-tool legs, with or without a key -- now names the package version in its User-Agent, `OxfordLedgeMCP/1.0 (oxford-ledge-mcp 3.8.1)` instead of the constant `OxfordLedgeMCP/1.0`, so a report about a call can be matched to the release that made it; the requests it sends to SEC EDGAR and FRED are unchanged. **Changed:** `get_corporate_events` carries one more entry in its `tool_notes`: an empty (or null) `description` is a filing whose text has not been read yet (not fetched, or it could not be extracted), never a filing that says nothing -- open `sourceUrl` to read it. **Docs:** this README now notes the official MCP Registry listing (above).
-
-**3.8.0.** It also carries everything in the 3.7.2 cut described next, which was never published on its own -- upgrading from 3.7.1 gets both. **Changed:** every tool description is now a short card of at most 1,300 characters -- what the tool returns, its key arguments, its source and the one caveat to know before calling -- so a connected session spends far fewer tokens before its first call (the 29 descriptions went from about 70,900 to about 23,700 characters). The caveats that used to live in the descriptions now ride each response in a `tool_notes` list, placed near the head of the payload; licence, redistribution and refusal notices stay verbatim in the descriptions. **Changed:** `response_size.over_budget` now judges the data without `tool_notes`, while `chars` still reports the whole payload. No tool, argument or data key is renamed or removed.
-
-**3.7.2 (folded into 3.8.0, never published separately).** The changes below landed between 3.7.1 and the 3.8.0 description change. **Removed:** `amount` and `status` on `get_corporate_events` -- no writer ever filled them, so they were always null. **New keys this package passes:** `filedName` on `get_13f_holdings` (the issuer name exactly as filed, present only when the served `name` differs); on `get_holders`, `shares_outstanding_period` (the fiscal period of the share count ownership percentages divide by) and `other_class_rows_excluded` (rows filed under another share class of the same company, left out of the totals); `priceApplicable` on `get_insider_trades` rows (false for gifts, awards and other codes filed at a price of 0 -- the filed 0 is kept); `grossRepurchases` per year and `totalGrossRepurchases` on `get_capital_allocation` (null when untagged; `netBuybacks` is unchanged and is a dilution proxy); `last_ingested_at` and `parent_patent_number` on `ol_patents`; `fred_notice` on `get_fred_data` and `get_yield_curve` (the FRED terms-of-use sentence). **New arguments:** `limit` and `days` on `get_insider_trades`; `common_only` (default true) and `min_value` on `ol_insider_recent_buys`. **Host-side changes (an installed 3.7.1 sees them too):** Class A and Class B holdings are no longer mixed (Berkshire Hathaway Class A positions had been served as Class B holders); `get_corporate_events` fills `counterparty` from the M&A reader when its confidence is at least 0.5 (labelled derived). **BDC (MCP-D):** `ol_bdc_borrower_dispersion` now returns one row per LENDER (`limit` counts lenders; the tranches are nested under `tranches`; new `lender_count`, `tranche_count`, `lender_row_basis`, `par_amount`, `cost_amount`; stale lenders are left out unless `include_stale` is true, reported as `stale_lenders_excluded`; `count` now counts lenders), and a row whose par mark sits well below its cost mark on a loan otherwise marked near cost carries `mark_basis` / `mark_basis_note` (a partly funded commitment) and no yield; `get_bdc_holdings`' `parseQuality` is `suspect` whenever the book's fair value is refused. **Borrower descriptions:** research-written descriptions are labelled as written by an AI model from public web sources and not checked for copying; descriptions whose research cited paywalled or restricted databases are no longer served (`descriptionWithheld` says why), and `descriptionSources` appears where the source was recorded.
-
-**3.7.1.** Its changes from 3.7.0 are in [MIGRATING.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/MIGRATING.md). No tool, argument or key is renamed or removed, no argument changes, and nothing new is sent. **Six keys the Oxford Ledge server already sends now pass this package's fail-closed emit filter** (3.7.0 stripped them): `fairValueGap` / `fairValueGapNote` on `get_bdc_list` and `get_bdc_holdings` -- the label and sentence that say when a BDC's parsed-row total disagrees with the filing's own total by more than 5%, including the under-count case where `totalFairValue` understates the book; `withheld` / `parser_dialect_version` on `ol_bdc_credit_quality` -- why a covered non-accrual rate is null (`coverage_state` `implausible`: more than 25% of the determinate debt book flagged AND the flagged loans marked near par, a sign Oxford Ledge's parse misread the schedule; a rate above 25% on loans marked below 85, or with no mark on file to test, is stated as `unusually_high` -- check the filing) and which parser generation read the quarter; `verbatim` on `get_value_investing_fact`; and `issuerSelfFiled` on `get_insider_trades` and `ol_insider_recent_buys` -- true when the Form 4 was filed under the company's own SEC ID, so the reporting-owner field names the company, not a person (3.7.0 served those same rows unlabelled; Oxford Ledge never counts them in its own totals, and neither should yours). On `get_insider_trades` the key is absent, never `false`, when the host that answered does not send it. **Descriptions corrected to the wire:** a `get_value_investing_fact` entry paraphrases or summarises the named author's ideas in wording not verified against the source (some entries may repeat the author's own words), so it is not a verbatim quotation unless `verbatim` is true -- `attribution` is the credit line to use; `ol_bdc_top_borrowers` ranks on the ACTIVE lender count; `ol_bdc_mark_changes` names its `fair_value_refused` exclusion. **Host-side changes the descriptions now state** (an installed 3.7.0 sees them too, under keys it already passes): `reportedTotalFairValue` is null, never 0, when the filing tags no usable total or when Oxford Ledge's stored reference describes a different filing than the book served; `get_bdc_list`'s `lastParsed` is the date Oxford Ledge last wrote the BDC's registry row; MRCC (merged into HRZN) has left `get_bdc_list`; and `ol_bdc_mark_changes`' `filters.debt_mark_band_pts` is now [30, 105]. The 3.7.0 changes (the `X-OL-MCP-Tool` header, `get_bdc_holdings` paging, `get_fails_to_deliver`'s `end_date`, `_meta.response_size`, the `MORTGAGE30US` / `AAA` refusal) are under their own heading there.
-
-## What the tools cover
-
-**29 tools** for SEC filings & fundamentals, institutional & insider ownership, BDC/private-credit holdings, macro rates, and federal reference data (FDIC, USAspending, USPTO, CFTC). As of 3.1.0 this is a **gov-public-data-only** package: 28 of the 29 tools are backed by a **U.S.-government public source** — SEC EDGAR, FRED, U.S. Treasury, FDIC, USAspending, USPTO or CFTC — and the one exception, `get_value_investing_fact`, is Oxford Ledge-authored (`basis: ol-authored`, a curated corpus of attributed paraphrases and principles whose wording is not verified against the primary source -- `author` / `source` / `attribution` on every row, and `verbatim` is true only for a text verified against its primary source); there is no commercial-vendor feed anywhere in the surface, and third-party-copyright data is excluded (S&P/ICE/Moody's/CBOE FRED series are refused; FactSet-licensed bond CUSIPs are not disseminated). The software is MIT-licensed and Oxford-Ledge-authored; the **data** it returns carries its own terms (see [Data license](#data-license) below). **27 of the 29 tools are reachable with no Oxford Ledge account:** 4 run fully standalone against public APIs (2 SEC EDGAR, keyless; 2 FRED, needing a free `FRED_API_KEY`), and 23 more answer keyless once `OXFORD_LEDGE_URL` points at a running Oxford Ledge instance (14 name-proxies of the hosted MCP's anonymous `/mcp` transport plus 9 proxies of unauthenticated REST routes). Only the two Plus-tier tools (`get_debt_maturities`, `get_capital_allocation`) need an `OXFORD_LEDGE_API_KEY`. API mode **with** a key is still the recommended install: it attributes calls to your account, unlocks the two paid tools, and is the only leg that can refresh a stale EDGAR cache (see `get_activist_stakes`). (Vendor-fed quotes/estimates/screens/news and CUSIP bond lookups are no longer in the package — use the hosted Oxford Ledge MCP server for those.)
-
-**Upgrading from 1.x / 2.0.0 / 2.0.1?** See [MIGRATING.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/MIGRATING.md) (GitHub — this file and CHANGELOG.md are not in the wheel or the sdist). Short version: tool names, arg schemas, and config are unchanged across the 2.x series. Two substantive changes:
-
-1. 2.0 extracted the shared tool registry into an `oxford_ledge_mcp_core` subpackage consumed by both the pip-installable server and Oxford Ledge's in-tree server. No user-visible behavior change.
-2. 2.0.1 removed yfinance from this package (it was a ToS-violating scraper dependency). 11 tools that used to work standalone now require `OXFORD_LEDGE_URL`.
-3. 2.0.2 internal-refactor cleanup; no behavior change.
-
----
-
-## Install
+**Claude Code (the hosted server, nothing to install):**
 
 ```bash
-pip install oxford-ledge-mcp
+claude mcp add --transport http --scope user oxford-ledge https://www.oxfordledge.com/mcp
 ```
+
+**Claude Desktop (this package):** `pip install oxford-ledge-mcp`, then add this to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "oxford-ledge": {
+      "command": "oxford-ledge-mcp",
+      "env": { "OXFORD_LEDGE_URL": "https://www.oxfordledge.com" }
+    }
+  }
+}
+```
+
+Quit and reopen Claude Desktop. To skip the install, use `"command": "uvx"` with `"args": ["oxford-ledge-mcp"]`. Setup for Codex and other clients is at [oxfordledge.com/mcp](https://www.oxfordledge.com/mcp#setup).
+
+**Keys are optional.** With `OXFORD_LEDGE_URL` set as above, 27 of the 29 tools answer with no Oxford Ledge account. A free Oxford Ledge key attributes your calls to your account, and the Researcher plan adds `get_capital_allocation` and `get_debt_maturities`. Get a key at [oxfordledge.com/mcp](https://www.oxfordledge.com/mcp#get-your-key) and set it as `OXFORD_LEDGE_API_KEY`. `get_yield_curve` and `get_fred_data` call FRED directly and need a free `FRED_API_KEY` in every mode.
+
+## Tools (29)
+
+| Area | Tools |
+|---|---|
+| SEC fundamentals and filings | `get_fundamentals`, `get_sec_filings`, `get_capital_allocation` (Researcher), `get_debt_maturities` (Researcher) |
+| Ownership and insiders | `get_13f_holdings`, `get_holders`, `get_insider_trades`, `ol_insider_recent_buys`, `get_activist_stakes`, `get_fails_to_deliver` |
+| Corporate events | `get_corporate_events`, `ol_form_d_raises` |
+| Macro | `get_yield_curve`, `get_fred_data`, `ol_treasury_debt`, `ol_cftc_cot` |
+| BDC and private credit | `search_bdc_borrower`, `get_bdc_list`, `get_bdc_holdings`, `get_bdc_borrower_mark_history`, `ol_bdc_top_borrowers`, `ol_bdc_borrower_dispersion`, `ol_bdc_common_borrowers`, `ol_bdc_mark_changes`, `ol_bdc_credit_quality` |
+| Federal reference data | `ol_fdic_bank`, `ol_federal_contracts`, `ol_patents` |
+| Reference | `get_value_investing_fact` |
+
+The full table, with each tool's mode and what it returns, is under [Available tools (29)](#available-tools-29). The hosted server at `https://www.oxfordledge.com/mcp` carries more than 60 tools, adding news, screens and filing search; see [Hosted server and this package](#hosted-server-and-this-package).
+
+## Hosted server and this package
+
+25 of these 29 tools have the same name on the hosted server. Two differ: `get_holders` here is `get_institutional_holders` there, and `get_insider_trades` here is `get_insider_activity` there (the hosted server also answers both of this package's names). `get_sec_filings` and `get_bdc_borrower_mark_history` are only in this package. Response keys are camelCase on `get_fundamentals` / `search_bdc_borrower` and snake_case on the `ol_*` tools (`borrowerNorm` = `borrower_norm`). The full map is in [MIGRATING.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/MIGRATING.md). Nothing is renamed: saved agent configurations keep working.
+
+Release notes are in [CHANGELOG.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/CHANGELOG.md). Upgrading from 1.x or 2.0.x? See [MIGRATING.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/MIGRATING.md). Both files are on GitHub; neither is in the wheel or the sdist.
+
+## Install options
 
 The base install has **zero third-party dependencies** (stdlib only, since the
 2.0.1 yfinance excision). The server ships with a built-in JSON-RPC-over-stdio
@@ -83,6 +96,10 @@ different data.
 > GUI's PATH — use the absolute path as the command
 > (e.g. `C:\\Users\\<you>\\.local\\bin\\uvx.exe`).
 
+## What the tools cover
+
+**29 tools** for SEC filings & fundamentals, institutional & insider ownership, BDC/private-credit holdings, macro rates, and federal reference data (FDIC, USAspending, USPTO, CFTC). As of 3.1.0 this is a **gov-public-data-only** package: 28 of the 29 tools are backed by a **U.S.-government public source** — SEC EDGAR, FRED, U.S. Treasury, FDIC, USAspending, USPTO or CFTC — and the one exception, `get_value_investing_fact`, is Oxford Ledge-authored (`basis: ol-authored`, a curated corpus of attributed paraphrases and principles whose wording is not verified against the primary source -- `author` / `source` / `attribution` on every row, and `verbatim` is true only for a text verified against its primary source); there is no commercial-vendor feed anywhere in the surface, and third-party-copyright data is excluded (S&P/ICE/Moody's/CBOE FRED series are refused; FactSet-licensed bond CUSIPs are not disseminated). The software is MIT-licensed and Oxford-Ledge-authored; the **data** it returns carries its own terms (see [Data license](#data-license) below). **27 of the 29 tools are reachable with no Oxford Ledge account:** 4 run fully standalone against public APIs (2 SEC EDGAR, keyless; 2 FRED, needing a free `FRED_API_KEY`), and 23 more answer keyless once `OXFORD_LEDGE_URL` points at a running Oxford Ledge instance (14 name-proxies of the hosted MCP's anonymous `/mcp` transport plus 9 proxies of unauthenticated REST routes). Only the two Researcher-tier tools (`get_debt_maturities`, `get_capital_allocation`) need an `OXFORD_LEDGE_API_KEY`. API mode **with** a key is still the recommended install: it attributes calls to your account, unlocks the two paid tools, and is the only leg that can refresh a stale EDGAR cache (see `get_activist_stakes`). (Vendor-fed quotes/estimates/screens/news and CUSIP bond lookups are no longer in the package — use the hosted Oxford Ledge MCP server for those.)
+
 ---
 
 ## Three modes
@@ -111,8 +128,10 @@ For full functionality, point the server at a running Oxford Ledge instance. Add
 
 `OXFORD_LEDGE_API_KEY` is your Oxford Ledge API key — create one in the app under **YOUR API KEYS → + Create Key**: sign in, then press **K** or open **Settings -> API keys**, or open [oxfordledge.com/?panel=api-keys](https://www.oxfordledge.com/?panel=api-keys), which opens the panel directly (there is no `/account` page). It is sent as the `x-api-key` header (never in a URL, a log line or an error message, and never forwarded across a redirect) and it is what makes the tools **yours**:
 
-- **Without it**, this client is anonymous against the API — and 27 of the 29 tools still answer, deliberately: the 4 standalone tools never touch Oxford Ledge, the 14 name-proxied `ol_*` / gov tools ride the hosted server's anonymous `/mcp` transport, and the 9 REST-proxied tools call routes that carry no auth. What you do NOT get without a key: the two Plus-tier tools are refused as a free-tier caller — the hosted server's tier gate answers, and the wheel translates it to `AUTH_REQUIRED` saying which tier the tool needs, that this client is anonymous, that the operator sets `OXFORD_LEDGE_API_KEY` if they already have a plan that includes it (a paying subscriber who has not set the key gets exactly this refusal), and where to upgrade otherwise; and reads that only a keyed caller may trigger serve stored rows (the EDGAR refresh behind `get_activist_stakes`, which then reports `stale: true`).
-- **With it**, tools resolve against your plan's tier, and calls are attributed to your account (see `/api/billing/agent-usage`). A valid key on a plan below Plus gets `AUTH_REQUIRED` too, but the sentence then says the key was accepted and the **plan** is what is missing — never "check the key". A trial key (`ol_trial_...`) works too — it lets you evaluate the paid tools for 14 days, no card, under a daily cap. With the key set, the nine REST-proxied tools also send one `X-OL-MCP-Tool` header whose value is the tool's own name (no arguments, no package version), so those lookups count on your own activity page; it is never sent without the key and, like the key, never forwarded across a redirect.
+- **Without it**, this client is anonymous against the API — and 27 of the 29 tools still answer, deliberately: the 4 standalone tools never touch Oxford Ledge, the 14 name-proxied `ol_*` / gov tools ride the hosted server's anonymous `/mcp` transport, and the 9 REST-proxied tools call routes that carry no auth. What you do NOT get without a key: the two Researcher-tier tools are refused as a free-tier caller — the hosted server's tier gate answers, and the wheel translates it to `AUTH_REQUIRED` saying which tier the tool needs, that this client is anonymous, that the operator sets `OXFORD_LEDGE_API_KEY` if they already have a plan that includes it (a paying subscriber who has not set the key gets exactly this refusal), and where to upgrade otherwise; and reads that only a keyed caller may trigger serve stored rows (the EDGAR refresh behind `get_activist_stakes`, which then reports `stale: true`).
+- **With it**, tools resolve against your plan's tier, and calls are attributed to your account (see `/api/billing/agent-usage`). A valid key on a plan below Researcher gets `AUTH_REQUIRED` too, but the sentence then says the key was accepted and the **plan** is what is missing — never "check the key". A trial key (`ol_trial_...`) works too — it lets you evaluate the paid tools for 14 days, no card, under a daily cap. With the key set, the nine REST-proxied tools also send one `X-OL-MCP-Tool` header whose value is the tool's own name (no arguments, no package version), so those lookups count on your own activity page; it is never sent without the key and, like the key, never forwarded across a redirect.
+
+The Researcher plan's tier key in the API and in `[Tier: ...]` prefixes is `plus`.
 
 **What "FREE" means in a tool description.** No plan tier is required — there is no paywall on the hosted channel for that tool, keyed or keyless. It does not mean unmetered: keyed calls (trial keys aside) count toward your account's agent-API allowance like every other keyed call. Keyless calls are not metered against any account.
 
@@ -168,7 +187,7 @@ After editing config, restart Claude Desktop. You'll see the tools available.
 
 ## Available tools (29)
 
-`Mode` column: **S** = works in standalone (no OXFORD_LEDGE_URL required), **A** = API mode only (needs `OXFORD_LEDGE_URL`; a key only for the two marked **Plus**). As of 3.1.0 **28 of the 29 tools are gov-public-data** (SEC EDGAR / FRED / Treasury / FDIC / USAspending / USPTO / CFTC) and the 29th, `get_value_investing_fact`, is Oxford Ledge-authored, with third-party-copyright fields excluded — CUSIPs (FactSet IP) are stripped from 13F/event payloads, and S&P/ICE/Moody's/CBOE FRED series are refused. Each tool's description (what `tools/list` returns) is the contract: it states units, the row shape, what an empty result means, and which fields are Oxford Ledge derivations rather than the source's own figures.
+`Mode` column: **S** = works in standalone (no OXFORD_LEDGE_URL required), **A** = API mode only (needs `OXFORD_LEDGE_URL`; a key only for the two marked **Researcher**). As of 3.1.0 **28 of the 29 tools are gov-public-data** (SEC EDGAR / FRED / Treasury / FDIC / USAspending / USPTO / CFTC) and the 29th, `get_value_investing_fact`, is Oxford Ledge-authored, with third-party-copyright fields excluded — CUSIPs (FactSet IP) are stripped from 13F/event payloads, and S&P/ICE/Moody's/CBOE FRED series are refused. Each tool's description (what `tools/list` returns) is the contract: it states units, the row shape, what an empty result means, and which fields are Oxford Ledge derivations rather than the source's own figures.
 
 > **Removed — vendor / third-party-copyright lineage** (pin an older version if you need them):
 > **3.1.0** (CUSIP + FINRA-attribution carve-out): `search_bonds`, `get_bond_data` (bond CUSIPs are FactSet IP), `get_short_interest` (advertised stub, unresolved float-lineage + FINRA-attribution) — pin `==3.0.1`. **A `==3.0.1` pin does NOT bring the two bond tools back as working tools:** FINRA auth-walled the public TRACE hosts they scraped in 2026-07, and on 2026-09-13 both were RETIRED on the hosted server as well (the hosted names answer `status: "retired"` with empty lists / null prices, never data). For corporate-bond discovery use the hosted server's `ol_bond_directory_screen` (LQD/HYG directory — reference data, no prices); for one issuer's own maturity schedule, `get_debt_maturities` in this package.
@@ -181,16 +200,14 @@ After editing config, restart Claude Desktop. You'll see the tools available.
 > These remain available via the hosted Oxford Ledge MCP server. See
 > [CHANGELOG.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/CHANGELOG.md) / [MIGRATING.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/MIGRATING.md).
 
-> **Names on the hosted server.** 24 of these 29 tools have the same name on the hosted server at `https://www.oxfordledge.com/mcp`. `get_holders` is `get_institutional_holders` there and `get_insider_trades` is `get_insider_activity`; `get_sec_filings`, `get_bdc_holdings` and `get_bdc_borrower_mark_history` are only in this package. Response keys are camelCase on `get_fundamentals` / `search_bdc_borrower` and snake_case on the `ol_*` tools (`borrowerNorm` = `borrower_norm`). The full map is in [MIGRATING.md](https://github.com/hs902/oxford-ledge-mcp/blob/main/MIGRATING.md). Nothing is renamed: saved agent configurations keep working.
-
 ### SEC fundamentals & filings (4 tools)
 
 | Tool | Mode | Description |
 |------|:-:|-------------|
-| `get_fundamentals` | **S** | Up to 10 years of XBRL financials from SEC EDGAR companyfacts (`LongTermDebt`, not total debt; per-period `concepts`; NCI-aware equity rung; Oxford Ledge split-basis check on EPS / diluted shares incl. steps across tagging holes; `coverage[].contiguous`) |
+| `get_fundamentals` | **S** | Up to 10 annual values per line item from SEC EDGAR companyfacts, fetched directly (`LongTermDebt`, not total debt; per-period `concepts`; NCI-aware equity rung; Oxford Ledge split-basis check on EPS / diluted shares incl. steps across tagging holes; `coverage[].contiguous`). The hosted tool of the same name serves up to 30 fiscal years and takes a `years` argument (1 to 30) |
 | `get_sec_filings` | **S** | The 10 newest EDGAR submissions of any form (`filing_type` narrows), with `form`, date, link and a window disclosure |
-| `get_capital_allocation` | A · Plus | Capital-allocation scorecard from SEC XBRL — up to 30 fiscal-year labels with `periods` and a split-basis `basis` block, a 10-year summary window; dividends, net buybacks (issuance, IPO proceeds and SBC netted), net debt change, acquisitions, shares outstanding (hosted tool, name-proxied; the net series are Oxford Ledge derivations) |
-| `get_debt_maturities` | A · Plus | Forward maturity ladder from 10-K/20-F footnotes, in millions of USD, with parser confidence + balance-sheet validation (hosted tool, name-proxied; EDGAR only) |
+| `get_capital_allocation` | A · Researcher | Capital-allocation scorecard from SEC XBRL — up to 30 fiscal-year labels with `periods` and a split-basis `basis` block, a 10-year summary window; dividends, net buybacks (issuance, IPO proceeds and SBC netted), net debt change, acquisitions, shares outstanding (hosted tool, name-proxied; the net series are Oxford Ledge derivations) |
+| `get_debt_maturities` | A · Researcher | Forward maturity ladder from 10-K/20-F footnotes, in millions of USD, with parser confidence + balance-sheet validation (hosted tool, name-proxied; EDGAR only) |
 
 ### Ownership & insiders — SEC (6 tools)
 
@@ -199,7 +216,7 @@ After editing config, restart Claude Desktop. You'll see the tools available.
 | `get_13f_holdings` | A | One filer's latest 13F-HR positions + quarter-over-quarter changes (CUSIPs stripped; `ticker` is an Oxford Ledge CUSIP crosswalk, `title_of_class` the authoritative share class; PUT/CALL/PRN rows labelled; `fund` takes a CIK or a ticker incl. class-share forms like BRK-B) |
 | `get_holders` | A | Top 10 institutional shareholders (13F-HR common-stock positions, each filer's latest filing; scoped `note` when empty) |
 | `get_insider_trades` | A | Form 4 transactions for one issuer — latest 20, every code, derivative rows labelled, a company filing under its own SEC ID labelled `issuerSelfFiled` (leave those out of totals), `dateBasis` names the served date |
-| `ol_insider_recent_buys` | A | Market-wide OPEN-MARKET insider purchases across the Oxford Ledge issuer catalog, newest first — a daily insider screen (Form 4; `totalValue`/`position` are Oxford Ledge derivations; issuer-self-filed purchases excluded) |
+| `ol_insider_recent_buys` | A | Market-wide reported insider purchases (Form 4 code P, on the market or private) across the Oxford Ledge issuer catalog, newest first; a daily insider screen (Form 4; `totalValue`/`position` are Oxford Ledge derivations; issuer-self-filed purchases excluded) |
 | `get_activist_stakes` | A | Schedule 13D/13G >5% beneficial-owner filings for a ticker (stored rows with `stale`/`age_seconds`; only a keyed caller refreshes from EDGAR) |
 | `get_fails_to_deliver` | A | SEC fails-to-deliver settlement history for a ticker (biweekly CNS files) |
 
@@ -259,7 +276,7 @@ top level instead). An error envelope carries the error, not `_meta`. Where it c
 data, and all three paths share one vocabulary:
 
 - the **16 name-proxied tools** (the 14 keyless `ol_*` / gov tools plus the two
-  Plus-tier tools) pass the hosted server's `_meta` through verbatim;
+  Researcher-tier tools) pass the hosted server's `_meta` through verbatim;
 - the **9 REST-proxied tools** carry the `_meta` the hosted route's provenance
   middleware attaches to that route (one source of truth with the hosted
   catalog, so the wheel and the hosted server cannot say two different things
@@ -374,7 +391,7 @@ your editor launched, and because `OXFORD_LEDGE_URL` is operator-supplied.
 
 ## The Full Platform
 
-For the complete experience with 45+ databases, news archive, credit analysis, BDC data, and AI-powered analysis, visit [www.oxfordledge.com](https://www.oxfordledge.com).
+The hosted server at `https://www.oxfordledge.com/mcp` carries more than 60 tools, including news, screens and filing search; the Oxford Ledge site is at [www.oxfordledge.com](https://www.oxfordledge.com).
 
 ---
 

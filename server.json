@@ -2,9 +2,20 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.oxfordledge/oxford-ledge",
   "title": "Oxford Ledge",
-  "description": "Ask your assistant; it reads the public record: SEC filings, 13F, insider trades, BDC loans.",
-  "version": "3.8.4",
+  "description": "SEC filings, XBRL fundamentals, 13F holdings, insider trades, BDC loans, FRED and Treasury data.",
+  "version": "3.8.5",
   "websiteUrl": "https://www.oxfordledge.com/mcp",
+  "icons": [
+    {
+      "src": "https://www.oxfordledge.com/static/img/android-chrome-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    },
+    {
+      "src": "https://www.oxfordledge.com/static/img/favicon.svg",
+      "mimeType": "image/svg+xml"
+    }
+  ],
   "repository": {
     "url": "https://github.com/hs902/oxford-ledge-mcp",
     "source": "github"
@@ -16,7 +27,7 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Optional. An ol_live_ key from https://www.oxfordledge.com/mcp#get-your-key. Without it the anonymous tools answer; with it, the tools your plan's tier allows.",
+          "description": "Optional. Leave blank to use the anonymous tools. An ol_live_ key from https://www.oxfordledge.com/mcp#get-your-key unlocks the tools your plan's tier allows.",
           "isRequired": false,
           "isSecret": true
         }
@@ -28,7 +39,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "oxford-ledge-mcp",
-      "version": "3.8.4",
+      "version": "3.8.5",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
@@ -42,14 +53,14 @@
         },
         {
           "name": "OXFORD_LEDGE_API_KEY",
-          "description": "Optional ol_live_ key from https://www.oxfordledge.com/mcp#get-your-key; needed only for the Researcher-tier tools.",
+          "description": "Optional ol_live_ key from https://www.oxfordledge.com/mcp#get-your-key; needed only for the two Researcher-tier tools, get_capital_allocation and get_debt_maturities.",
           "isRequired": false,
           "isSecret": true,
           "format": "string"
         },
         {
           "name": "FRED_API_KEY",
-          "description": "Optional free FRED key; enables the standalone FRED tools.",
+          "description": "Optional free FRED key; get_yield_curve and get_fred_data call FRED directly and need it in every mode.",
           "isRequired": false,
           "isSecret": true,
           "format": "string"

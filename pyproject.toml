@@ -6,8 +6,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oxford-ledge-mcp"
-version = "3.8.4"
-description = "MCP server for Oxford Ledge — 29 tools built on U.S.-government public data (SEC EDGAR, FRED, U.S. Treasury, FDIC, USAspending, USPTO, CFTC): 28 served as filed or as Oxford Ledge derivations of it, plus 1 Oxford Ledge-authored value-investing corpus of attributed paraphrases — for SEC filings, fundamentals, institutional & insider ownership, macro rates, and BDC/private-credit holdings from Claude Desktop"
+version = "3.8.5"
+description = "MCP server for SEC EDGAR filings, XBRL fundamentals, 13F holdings, Form 4 insider trades, BDC private-credit loans and FRED/Treasury data (29 tools)"
 readme = "README.md"
 # PEP 639: SPDX expression + explicit license file (replaces the deprecated
 # `license = {text = "MIT"}` table + the `License ::` trove classifier).
@@ -17,7 +17,7 @@ requires-python = ">=3.9"
 authors = [
     {name = "Oxford Ledge", email = "contact@oxfordledge.com"},
 ]
-keywords = ["mcp", "finance", "stocks", "sec", "edgar", "bdc", "credit", "fred", "claude", "anthropic"]
+keywords = ["mcp", "mcp-server", "model-context-protocol", "claude", "sec", "edgar", "xbrl", "13f", "insider-trading", "bdc", "private-credit", "fred", "finance"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

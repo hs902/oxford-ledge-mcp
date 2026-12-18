@@ -31,8 +31,8 @@ from typing import Any, Optional
 # (tools/fetch_form4_transactions.py TRANSACTION_CODES -- the 18 codes it
 # classifies); is_open_market mirrors that map exactly (True only for P/S).
 _FORM4_CODE_LABELS = {
-    "P": "Open-market purchase",
-    "S": "Open-market sale",
+    "P": "Reported purchase (Form 4 code P)",
+    "S": "Reported sale (Form 4 code S)",
     "A": "Award/grant",
     "D": "Disposition to issuer",
     "F": "Tax withholding",

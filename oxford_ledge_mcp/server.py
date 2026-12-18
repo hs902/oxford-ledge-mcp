@@ -774,7 +774,7 @@ def tool_get_insider_trades(args):
     # b03-ownership-10 (3.4.0 vet): with no ticker the route silently switches
     # to its MARKET-WIDE branch (market_passthrough.py: pg_get_recent_insider_
     # buys) and this reshape dropped each row's issuer ticker, so the wheel
-    # served open-market buys from arbitrary issuers under `ticker: ""`.
+    # served reported buys from arbitrary issuers under `ticker: ""`.
     # Refuse BEFORE any fetch.
     if not ticker:
         raise ToolError(ToolError.INVALID_PARAMS, "ticker is required")
@@ -1124,7 +1124,7 @@ def tool_ol_form_d_raises(args):
 
 @mcp_tool(name="ol_insider_recent_buys", cache=FUNDAMENTAL)
 def tool_ol_insider_recent_buys(args):
-    """Name-proxy to the hosted ol_insider_recent_buys (SEC Form 4 open-market purchases)."""
+    """Name-proxy to the hosted ol_insider_recent_buys (SEC Form 4 reported purchases, code P)."""
     return filter_to_allowlist(
         "ol_insider_recent_buys",
         _api_tool_call("ol_insider_recent_buys", args))

@@ -659,7 +659,7 @@ TOOLS = [
     },
     {
         "name": "ol_insider_recent_buys",
-        "description": "Recent OPEN-MARKET insider PURCHASES (SEC code 'P') across the "
+        "description": "Recent REPORTED insider PURCHASES (SEC code 'P') across the "
                        "Oxford Ledge issuer catalog (~5.3k tickers) -- a daily insider "
                        "screen. Returns {summary, since_days, count, buys}, NEWEST FIRST; "
                        "each buy carries ticker, filing and transaction dates, insiderName, "
@@ -686,7 +686,7 @@ TOOLS = [
                 },
                 "common_only": {
                     "type": "boolean",
-                    "description": "Common stock only (default true): drops derivative rows and any security title naming preferred / pfd / warrant / debenture / note; Series-named common classes are kept. false restores every open-market purchase.",
+                    "description": "Common stock only (default true): drops derivative rows and any security title naming preferred / pfd / warrant / debenture / note; Series-named common classes are kept. false restores every code-'P' purchase.",
                 },
                 "min_value": {
                     "type": "number",
