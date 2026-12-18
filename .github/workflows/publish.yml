@@ -92,3 +92,7 @@ jobs:
       - name: Publish
         uses: pypa/gh-action-pypi-publish@release/v1
         # No `password:` / token — Trusted Publishing uses the id-token above.
+        with:
+          # A version already uploaded with twine (as 3.8.5 was, 2026-12-18) makes a
+          # release re-upload the same files; skip them instead of failing the run.
+          skip-existing: true
